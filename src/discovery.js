@@ -1,0 +1,239 @@
+/**
+ * Standards-compliant discovery documents: OpenAPI 3.1.0, /.well-known/x402(.json), and /llms.txt.
+ */
+
+import { ENS_NAME, PAYMENT_PORTAL, PAY_TO_ADDRESS } from "./chains.js";
+import { MCP_TOOLS } from "./mcp.js";
+import { buildPaymentRequirements } from "./x402.js";
+
+export function buildX402Catalog(baseUrl) {
+  return {
+    version: "x402/2",
+    x402Version: 2,
+    service: "ChainPulse x402 — Multi-Chain EVM Security & Intelligence",
+    provider: {
+      name: "ChainPulse x402",
+      description:
+        "Multi-chain EVM wallet audit, smart contract & EIP-1967 proxy security scan, calldata risk decoder, and 5-chain live gas oracle. Pay per call via Base USDC (x402) or MCP.",
+      ens: ENS_NAME,
+      wallet: PAY_TO_ADDRESS,
+      url: baseUrl,
+      paymentPortal: PAYMENT_PORTAL,
+    },
+    mcp: {
+      transport: "streamable-http",
+      url: `${baseUrl}/mcp`,
+      tools: MCP_TOOLS.map((t) => t.name),
+    },
+    resources: [
+      {
+        method: "GET",
+        url: `${baseUrl}/api/gas`,
+        pricing: "FREE",
+        description: "Live 5-chain EVM gas oracle",
+      },
+      {
+        method: "GET",
+        url: `${baseUrl}/api/decode?data=0x...`,
+        pricing: "FREE",
+        description: "EVM calldata ABI selector & security risk decoder",
+      },
+      {
+        method: "GET",
+        url: `${baseUrl}/api/wallet-audit`,
+        pricing: "$0.01 USDC (Base)",
+        accepts: [
+          buildPaymentRequirements({
+            amountAtomic: "10000",
+            resourceUrl: `${baseUrl}/api/wallet-audit`,
+            description: "Multi-chain EVM wallet intelligence audit ($0.01 USDC)",
+          }),
+        ],
+      },
+      {
+        method: "GET",
+        url: `${baseUrl}/api/contract-scan`,
+        pricing: "$0.02 USDC (Base)",
+        accepts: [
+          buildPaymentRequirements({
+            amountAtomic: "20000",
+            resourceUrl: `${baseUrl}/api/contract-scan`,
+            description: "Deep EVM smart contract & proxy security scan ($0.02 USDC)",
+          }),
+        ],
+      },
+    ],
+  };
+}
+
+export function buildOpenApiSpec(baseUrl) {
+  return {
+    openapi: "3.1.0",
+    info: {
+      title: "ChainPulse x402 API",
+      version: "1.0.0",
+      description:
+        "Multi-chain EVM security & intelligence API + Streamable HTTP MCP server. Free gas oracle and calldata risk decoder; pay-per-call wallet audits ($0.01 USDC) and deep smart contract/proxy security scans ($0.02 USDC) via Base USDC x402.",
+      contact: {
+        name: "ChainPulse x402 (gewenbo.eth)",
+        url: PAYMENT_PORTAL,
+        email: "libertarianweb3@gmail.com",
+      },
+    },
+    servers: [{ url: baseUrl, description: "Production server" }],
+    paths: {
+      "/api/health": {
+        get: {
+          tags: ["System"],
+          summary: "Health check",
+          operationId: "getHealth",
+          responses: {
+            200: {
+              description: "Service health status",
+              content: { "application/json": { schema: { type: "object" } } },
+            },
+          },
+        },
+      },
+      "/api/gas": {
+        get: {
+          tags: ["Free Intelligence"],
+          summary: "Live 5-chain EVM gas oracle",
+          description:
+            "Returns live block numbers, gas prices in Gwei, and estimated transfer/swap fees across Ethereum, Base, Arbitrum, Polygon, and Optimism.",
+          operationId: "getGasOracle",
+          responses: {
+            200: {
+              description: "Gas oracle snapshot",
+              content: { "application/json": { schema: { type: "object" } } },
+            },
+          },
+        },
+      },
+      "/api/decode": {
+        get: {
+          tags: ["Free Intelligence"],
+          summary: "EVM calldata ABI selector & risk decoder",
+          description:
+            "Decodes 4-byte function selectors and ABI words, flagging unlimited approvals, setApprovalForAll, EIP-2612 permits, ownership transfers, and proxy upgrades.",
+          operationId: "decodeCalldataGet",
+          parameters: [
+            {
+              name: "data",
+              in: "query",
+              required: true,
+              description: "0x-prefixed hex transaction calldata",
+              schema: {
+                type: "string",
+                default:
+                  "0x095ea7b30000000000000000000000001111111254fb6c44bac0bed2854e76f90643097dffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+              },
+            },
+          ],
+          responses: {
+            200: {
+              description: "Decoded calldata and security flags",
+              content: { "application/json": { schema: { type: "object" } } },
+            },
+          },
+        },
+      },
+      "/api/wallet-audit": {
+        get: {
+          tags: ["Paid x402 Intelligence"],
+          summary: "Multi-chain EVM wallet intelligence audit ($0.01 USDC)",
+          description:
+            "Audits an EVM address across Ethereum, Base, Arbitrum, Polygon, and Optimism: native/USDC/USDT/WETH balances, nonces, EOA vs Smart Contract vs EIP-7702 delegation detection, and SHA-256 audit_receipt.",
+          operationId: "auditWalletGet",
+          parameters: [
+            {
+              name: "address",
+              in: "query",
+              required: true,
+              description: "0x-prefixed 40-hex EVM address",
+              schema: {
+                type: "string",
+                default: PAY_TO_ADDRESS,
+              },
+            },
+          ],
+          responses: {
+            200: {
+              description: "Multi-chain wallet intelligence report",
+              content: { "application/json": { schema: { type: "object" } } },
+            },
+            402: {
+              description: "x402 Payment Required ($0.01 USDC on Base)",
+              content: { "application/json": { schema: { type: "object" } } },
+            },
+          },
+        },
+      },
+      "/api/contract-scan": {
+        get: {
+          tags: ["Paid x402 Intelligence"],
+          summary: "Deep EVM smart contract & proxy security scan ($0.02 USDC)",
+          description:
+            "Inspects bytecode size/hash, PUSH-aware SELFDESTRUCT/DELEGATECALL/CREATE2 opcodes, EIP-1967 proxy slots, ERC-20 metadata, Sourcify verification status, and SHA-256 audit_receipt.",
+          operationId: "scanContractGet",
+          parameters: [
+            {
+              name: "address",
+              in: "query",
+              required: true,
+              description: "0x-prefixed smart contract address",
+              schema: {
+                type: "string",
+                default: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+              },
+            },
+            {
+              name: "chain",
+              in: "query",
+              required: false,
+              description: "Target EVM chain",
+              schema: {
+                type: "string",
+                enum: ["ethereum", "base", "arbitrum", "polygon", "optimism"],
+                default: "base",
+              },
+            },
+          ],
+          responses: {
+            200: {
+              description: "Deep contract security scan report",
+              content: { "application/json": { schema: { type: "object" } } },
+            },
+            402: {
+              description: "x402 Payment Required ($0.02 USDC on Base)",
+              content: { "application/json": { schema: { type: "object" } } },
+            },
+          },
+        },
+      },
+    },
+  };
+}
+
+export function buildLlmsTxt(baseUrl) {
+  return `# ChainPulse x402
+
+> Multi-chain EVM wallet audit, smart contract & EIP-1967 proxy security scan, calldata decoder, and 5-chain gas oracle. Monetized per-call via HTTP 402 (x402 Base USDC) and Streamable HTTP MCP.
+
+## Provider
+- ENS: ${ENS_NAME}
+- Wallet (Base USDC): ${PAY_TO_ADDRESS}
+- Human / Batch Payment Portal: ${PAYMENT_PORTAL}
+- OpenAPI: ${baseUrl}/openapi.json
+- x402 Catalog: ${baseUrl}/.well-known/x402.json
+- MCP Endpoint (Streamable HTTP): ${baseUrl}/mcp
+
+## Free Endpoints
+- GET ${baseUrl}/api/gas — Live 5-chain EVM gas oracle (Ethereum, Base, Arbitrum, Polygon, Optimism)
+- GET ${baseUrl}/api/decode?data=0x... — Calldata 4-byte selector & security risk decoder
+
+## Paid Endpoints (x402 Base Mainnet USDC, eip155:8453)
+- GET ${baseUrl}/api/wallet-audit?address=0x... — $0.01 USDC (10000 atomic). Balances, nonces, EOA/Contract/EIP-7702 status, SHA-256 receipt.
+- GET ${baseUrl}/api/contract-scan?address=0x...&chain=base — $0.02 USDC (20000 atomic). Bytecode opcode scan, EIP-1967 proxy slots, Sourcify status, SHA-256 receipt.
+`;
+}

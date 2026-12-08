@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ChainPulse x402 — Multi-Chain EVM Security &amp; Intelligence API + MCP</title>
+  <meta name="description" content="Pay-per-call x402 EVM Wallet Audit, Smart Contract Opcode/Proxy Scanner, Calldata Risk Decoder &amp; Live 5-Chain Gas Oracle via Base USDC." />
+  <style>
+    :root {
+      --bg: #070a0f;
+      --surface: #0e141f;
+      --border: #1e293b;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #22d3ee;
+      --green: #34d399;
+      --amber: #fbbf24;
+      --red: #f87171;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: radial-gradient(circle at top right, #0f1f38 0%, var(--bg) 55%);
+      color: var(--text);
+      line-height: 1.55;
+    }
+    .wrap { max-width: 1040px; margin: 0 auto; padding: 32px 20px 64px; }
+    .badge {
+      display: inline-block; padding: 4px 10px; border-radius: 999px;
+      background: rgba(34,211,238,.12); border: 1px solid rgba(34,211,238,.35);
+      color: var(--accent); font-size: 12px; font-weight: 600; letter-spacing: .04em;
+    }
+    h1 { font-size: clamp(28px, 4vw, 42px); margin: 12px 0 8px; line-height: 1.15; }
+    .sub { color: var(--muted); max-width: 720px; margin: 0 0 28px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-bottom: 28px; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 18px;
+    }
+    .card h3 { margin: 0 0 6px; font-size: 16px; display: flex; justify-content: space-between; align-items: center; }
+    .price { font-size: 12px; padding: 2px 8px; border-radius: 6px; font-weight: 700; }
+    .price.free { background: rgba(52,211,153,.15); color: var(--green); }
+    .price.paid { background: rgba(251,191,36,.15); color: var(--amber); }
+    code, pre {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12.5px;
+    }
+    pre {
+      background: #05070b; border: 1px solid var(--border); border-radius: 8px;
+      padding: 12px; overflow-x: auto; color: #cbd5e1; margin: 10px 0 0;
+    }
+    .panel {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+      padding: 20px; margin-bottom: 22px;
+    }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    input[type="text"] {
+      flex: 1; min-width: 240px; background: #05070b; border: 1px solid var(--border);
+      color: var(--text); border-radius: 8px; padding: 10px 12px; font-family: monospace; font-size: 13px;
+    }
+    button {
+      background: var(--accent); color: #041018; border: 0; border-radius: 8px;
+      padding: 10px 16px; font-weight: 700; cursor: pointer; font-size: 13px;
+    }
+    button.secondary {
+      background: transparent; color: var(--text); border: 1px solid var(--border);
+    }
+    button:hover { opacity: .9; }
+    .gas-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-top: 14px; }
+    .gas-item { background: #05070b; border: 1px solid var(--border); border-radius: 8px; padding: 10px; }
+    .gas-item .name { font-size: 12px; color: var(--muted); text-transform: uppercase; }
+    .gas-item .val { font-size: 18px; font-weight: 700; color: var(--green); margin: 2px 0; }
+    .footer {
+      margin-top: 32px; padding-top: 20px; border-top: 1px solid var(--border);
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; font-size: 13px; color: var(--muted);
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <span class="badge">x402 v2 · BASE USDC · REMOTE MCP SERVER</span>
+    <h1>ChainPulse x402</h1>
+    <p class="sub">
+      Deterministic multi-chain EVM security intelligence &amp; calldata risk decoder for AI agents and Web3 builders.
+      Keyless discovery via Streamable HTTP MCP (<code>/mcp</code>); pay-per-call settlement in USDC on Base (<code>eip155:8453</code>).
+    </p>
+
+    <div class="grid">
+      <div class="card">
+        <h3><code>GET /api/gas</code> <span class="price free">FREE</span></h3>
+        <p style="color:var(--muted);font-size:13px;margin:4px 0 8px;">Live 5-chain gas oracle (Ethereum, Base, Arbitrum, Polygon, Optimism) with SHA-256 audit receipt.</p>
+        <code>MCP: evm_gas_oracle</code>
+      </div>
+      <div class="card">
+        <h3><code>GET /api/decode</code> <span class="price free">FREE</span></h3>
+        <p style="color:var(--muted);font-size:13px;margin:4px 0 8px;">4-byte selector + ABI word decoder with critical approval, permit, and upgrade risk flags.</p>
+        <code>MCP: decode_calldata</code>
+      </div>
+      <div class="card">
+        <h3><code>GET /api/wallet-audit</code> <span class="price paid">$0.01 USDC</span></h3>
+        <p style="color:var(--muted);font-size:13px;margin:4px 0 8px;">5-chain wallet audit: native + USDC/USDT/WETH balances, nonces, EOA vs Smart Contract vs EIP-7702.</p>
+        <code>MCP: audit_evm_wallet</code>
+      </div>
+      <div class="card">
+        <h3><code>GET /api/contract-scan</code> <span class="price paid">$0.02 USDC</span></h3>
+        <p style="color:var(--muted);font-size:13px;margin:4px 0 8px;">Opcode scan (SELFDESTRUCT/DELEGATECALL/CREATE2), EIP-1967 proxy slots, ERC-20 probe &amp; Sourcify check.</p>
+        <code>MCP: scan_evm_contract</code>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="row" style="justify-content:space-between;">
+        <strong style="font-size:16px;">Live 5-Chain Gas Oracle (Free)</strong>
+        <button onclick="loadGas()">Refresh Live RPCs</button>
+      </div>
+      <div id="gasGrid" class="gas-grid">Loading live gas prices...</div>
+    </div>
+
+    <div class="panel">
+      <strong style="font-size:16px;display:block;margin-bottom:10px;">Live Calldata Security Risk Decoder (Free)</strong>
+      <div class="row">
+        <input id="calldataInput" type="text"
+          value="0x095ea7b30000000000000000000000001111111254fb6c44bac0bed2854e76f90643097dffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff" />
+        <button onclick="runDecode()">Decode &amp; Audit Risk</button>
+      </div>
+      <pre id="decodeOut">Click "Decode &amp; Audit Risk" to inspect an ERC-20 MAX_UINT256 approval or paste any 0x calldata.</pre>
+    </div>
+
+    <div class="panel">
+      <div class="row" style="justify-content:space-between;">
+        <strong style="font-size:16px;">Connect Remote MCP Client (Claude / Cursor / Agents)</strong>
+        <button class="secondary" onclick="copyMcp()">Copy MCP JSON</button>
+      </div>
+      <pre id="mcpSnippet"></pre>
+    </div>
+
+    <div class="footer">
+      <div>
+        Sovereign Settlement: <code>0x240C74A953Fc04Fe8cD713c68b53e94d9b449F8C</code> (<code>gewenbo.eth</code>)
+      </div>
+      <div>
+        <a href="/api/x402/catalog">x402 Catalog JSON</a> ·
+        <a href="https://psyverse.fun/payment" target="_blank" rel="noopener">Direct Payment / API Keys</a> ·
+        <a href="https://paypal.me/gewenbo888" target="_blank" rel="noopener">PayPal</a>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const originUrl = window.location.origin;
+    const mcpObj = { mcpServers: { "chainpulse-x402": { url: `${originUrl}/mcp` } } };
+    document.getElementById("mcpSnippet").textContent = JSON.stringify(mcpObj, null, 2);
+
+    function copyMcp() {
+      navigator.clipboard.writeText(JSON.stringify(mcpObj, null, 2));
+    }
+
+    async function loadGas() {
+      const grid = document.getElementById("gasGrid");
+      grid.textContent = "Querying Ethereum, Base, Arbitrum, Polygon, Optimism RPCs...";
+      try {
+        const res = await fetch("/api/gas");
+        const data = await res.json();
+        grid.innerHTML = Object.entries(data.chains).map(([k, v]) => {
+          if (v.status !== "ok") {
+            return `<div class="gas-item"><div class="name">${k}</div><div class="val" style="color:var(--red)">RPC ERR</div></div>`;
+          }
+          return `<div class="gas-item">
+            <div class="name">${v.name} (#${v.blockNumber})</div>
+            <div class="val">${v.gasPriceGwei} Gwei</div>
+            <div style="font-size:11px;color:var(--muted)">Transfer ~${v.estTransferFeeNative} ${v.nativeSymbol}</div>
+          </div>`;
+        }).join("");
+      } catch (e) {
+        grid.textContent = "Error: " + e.message;
+      }
+    }
+
+    async function runDecode() {
+      const out = document.getElementById("decodeOut");
+      const data = document.getElementById("calldataInput").value.trim();
+      out.textContent = "Decoding...";
+      try {
+        const res = await fetch(`/api/decode?data=${encodeURIComponent(data)}`);
+        const json = await res.json();
+        out.textContent = JSON.stringify(json, null, 2);
+      } catch (e) {
+        out.textContent = "Error: " + e.message;
+      }
+    }
+
+    loadGas();
+  </script>
+</body>
+</html>

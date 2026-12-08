@@ -1,0 +1,260 @@
+/**
+ * Shared HTTP router for both Vercel Serverless (api/index.js) and local Node server (server.js).
+ */
+
+import { ENS_NAME, PAY_TO_ADDRESS } from "./chains.js";
+import { buildLlmsTxt, buildOpenApiSpec, buildX402Catalog } from "./discovery.js";
+import { auditWallet, decodeCalldata, getGasOracle, scanContract } from "./intel.js";
+import { MCP_TOOLS, handleMcpRequest } from "./mcp.js";
+import {
+  buildPaymentRequiredBody,
+  encodeBase64Json,
+  extractPaymentHeader,
+  verifyAndSettleX402,
+} from "./x402.js";
+
+function corsHeaders(extra = {}) {
+  return {
+    "Access-Control-Allow-Origin": "*",
+    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+    "Access-Control-Allow-Headers": "Content-Type, PAYMENT-SIGNATURE, X-PAYMENT, Authorization",
+    "Access-Control-Expose-Headers": "PAYMENT-REQUIRED, PAYMENT-RESPONSE, X-PAYMENT-RESPONSE",
+    ...extra,
+  };
+}
+
+function sendJson(res, statusCode, data, extraHeaders = {}) {
+  const payload = JSON.stringify(data, null, 2);
+  res.writeHead(statusCode, corsHeaders({ "Content-Type": "application/json; charset=utf-8", ...extraHeaders }));
+  res.end(payload);
+}
+
+async function readJsonBody(req) {
+  if (req.body && typeof req.body === "object") return req.body;
+  const chunks = [];
+  for await (const chunk of req) chunks.push(chunk);
+  const raw = Buffer.concat(chunks).toString("utf8").trim();
+  if (!raw) return {};
+  return JSON.parse(raw);
+}
+
+function getBaseUrl(req) {
+  const proto = req.headers["x-forwarded-proto"] || "http";
+  const host = req.headers["x-forwarded-host"] || req.headers.host || "localhost:3402";
+  return `${proto}://${host}`;
+}
+
+async function handlePaidEndpoint({
+  req,
+  res,
+  baseUrl,
+  amountAtomic,
+  description,
+  bazaarMeta,
+  validateInput,
+  runner,
+}) {
+  const resourceUrl = `${baseUrl}${new URL(req.url, baseUrl).pathname}`;
+  const paymentPayload = extractPaymentHeader(req.headers);
+
+  if (!paymentPayload) {
+    const body = buildPaymentRequiredBody({ amountAtomic, resourceUrl, description, bazaarMeta });
+    const headerVal = encodeBase64Json(body);
+    return sendJson(res, 402, body, { "PAYMENT-REQUIRED": headerVal });
+  }
+
+  const inputError = validateInput ? validateInput() : null;
+  if (inputError) {
+    return sendJson(res, 400, { error: inputError });
+  }
+
+  const settled = await verifyAndSettleX402({
+    paymentPayload,
+    amountAtomic,
+    resourceUrl,
+    description,
+  });
+
+  if (!settled.ok) {
+    const body = {
+      ...buildPaymentRequiredBody({ amountAtomic, resourceUrl, description, bazaarMeta }),
+      verificationFailedReason: settled.reason,
+      verificationDetail: settled.detail || null,
+    };
+    return sendJson(res, 402, body, { "PAYMENT-REQUIRED": encodeBase64Json(body) });
+  }
+
+  const result = await runner();
+  const receiptHeader = encodeBase64Json({
+    success: true,
+    payer: settled.payer,
+    settlement: settled.settlement,
+  });
+  return sendJson(
+    res,
+    200,
+    { ...result, x402_settlement: settled.settlement },
+    { "PAYMENT-RESPONSE": receiptHeader, "X-PAYMENT-RESPONSE": receiptHeader }
+  );
+}
+
+export async function routeRequest(req, res) {
+  if (req.method === "OPTIONS") {
+    res.writeHead(204, corsHeaders());
+    res.end();
+    return;
+  }
+
+  const baseUrl = getBaseUrl(req);
+  const parsedUrl = new URL(req.url, baseUrl);
+  const path = parsedUrl.pathname;
+
+  try {
+    if (path === "/api/health") {
+      return sendJson(res, 200, {
+        status: "ok",
+        service: "chainpulse-x402",
+        version: "1.0.0",
+        payTo: PAY_TO_ADDRESS,
+        ens: ENS_NAME,
+        network: "eip155:8453",
+        timestamp: new Date().toISOString(),
+      });
+    }
+
+    if (
+      path === "/api/x402/catalog" ||
+      path === "/.well-known/x402" ||
+      path === "/.well-known/x402.json"
+    ) {
+      return sendJson(res, 200, buildX402Catalog(baseUrl));
+    }
+
+    if (path === "/openapi.json") {
+      return sendJson(res, 200, buildOpenApiSpec(baseUrl));
+    }
+
+    if (path === "/llms.txt") {
+      res.writeHead(200, corsHeaders({ "Content-Type": "text/plain; charset=utf-8" }));
+      res.end(buildLlmsTxt(baseUrl));
+      return;
+    }
+
+    if (path === "/api/gas" && req.method === "GET") {
+      const data = await getGasOracle();
+      return sendJson(res, 200, data);
+    }
+
+    if (path === "/api/decode") {
+      let hexData = parsedUrl.searchParams.get("data");
+      if (!hexData && req.method === "POST") {
+        const body = await readJsonBody(req);
+        hexData = body.data;
+      }
+      if (!hexData) {
+        return sendJson(res, 400, { error: "Missing `data` parameter (0x-prefixed hex calldata)." });
+      }
+      const data = await decodeCalldata(hexData);
+      return sendJson(res, 200, data);
+    }
+
+    if (path === "/api/wallet-audit") {
+      let address = parsedUrl.searchParams.get("address");
+      if (!address && req.method === "POST") {
+        const body = await readJsonBody(req);
+        address = body.address;
+      }
+      return await handlePaidEndpoint({
+        req,
+        res,
+        baseUrl,
+        amountAtomic: "10000",
+        description: "Multi-chain EVM wallet intelligence audit ($0.01 USDC)",
+        bazaarMeta: {
+          queryParams: { address: PAY_TO_ADDRESS },
+          querySchema: {
+            type: "object",
+            properties: {
+              address: { type: "string", description: "0x-prefixed 40-hex EVM address" },
+            },
+            required: ["address"],
+          },
+          outputExample: {
+            address: PAY_TO_ADDRESS,
+            accountType: "EOA",
+            chains: { base: { nativeBalance: "0.000000", usdc: "0.00" } },
+            audit_receipt: { facts_hash: "sha256:..." },
+          },
+        },
+        validateInput: () =>
+          !address ? "Missing `address` parameter (0x-prefixed EVM address)." : null,
+        runner: () => auditWallet(address),
+      });
+    }
+
+    if (path === "/api/contract-scan") {
+      let address = parsedUrl.searchParams.get("address");
+      let chain = parsedUrl.searchParams.get("chain") || "base";
+      if (req.method === "POST") {
+        const body = await readJsonBody(req);
+        address = address || body.address;
+        chain = body.chain || chain;
+      }
+      return await handlePaidEndpoint({
+        req,
+        res,
+        baseUrl,
+        amountAtomic: "20000",
+        description: "Deep EVM smart contract & proxy security scan ($0.02 USDC)",
+        bazaarMeta: {
+          queryParams: {
+            address: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+            chain: "base",
+          },
+          querySchema: {
+            type: "object",
+            properties: {
+              address: { type: "string", description: "0x-prefixed smart contract address" },
+              chain: {
+                type: "string",
+                enum: ["ethereum", "base", "arbitrum", "polygon", "optimism"],
+                default: "base",
+              },
+            },
+            required: ["address"],
+          },
+          outputExample: {
+            address: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+            chain: "base",
+            isProxy: true,
+            audit_receipt: { facts_hash: "sha256:..." },
+          },
+        },
+        validateInput: () =>
+          !address ? "Missing `address` parameter (0x-prefixed contract address)." : null,
+        runner: () => scanContract(address, chain),
+      });
+    }
+
+    if (path === "/mcp") {
+      if (req.method === "GET") {
+        return sendJson(res, 200, {
+          name: "chainpulse-x402",
+          transport: "streamable-http",
+          protocolVersion: "2024-11-05",
+          endpoint: `${baseUrl}/mcp`,
+          tools: MCP_TOOLS,
+        });
+      }
+      if (req.method === "POST") {
+        const body = await readJsonBody(req);
+        const result = await handleMcpRequest({ body, headers: req.headers, baseUrl });
+        return sendJson(res, result.status, result.body);
+      }
+    }
+
+    return sendJson(res, 404, { error: "Not Found", path });
+  } catch (err) {
+    return sendJson(res, 400, { error: err.message || "Bad Request" });
+  }
+}
