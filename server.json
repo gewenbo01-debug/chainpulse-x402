@@ -1,0 +1,25 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.gewenbo01-debug/chainpulse-x402",
+  "title": "ChainPulse x402 — Multi-Chain EVM Security, Calldata & Gas Intel",
+  "description": "Keyless EVM wallet audit, contract proxy scan, calldata risk decoder & 5-chain gas oracle via x402.",
+  "version": "1.0.0",
+  "websiteUrl": "https://chainpulse-x402.vercel.app",
+  "repository": {
+    "url": "https://github.com/gewenbo01-debug/chainpulse-x402",
+    "source": "github"
+  },
+  "icons": [
+    {
+      "src": "https://chainpulse-x402.vercel.app/icon.svg",
+      "mimeType": "image/svg+xml",
+      "sizes": ["any"]
+    }
+  ],
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://chainpulse-x402.vercel.app/mcp"
+    }
+  ]
+}
