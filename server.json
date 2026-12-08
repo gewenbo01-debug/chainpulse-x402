@@ -11,7 +11,7 @@
   },
   "icons": [
     {
-      "src": "https://chainpulse-x402.vercel.app/icon.svg",
+      "src": "https://raw.githubusercontent.com/gewenbo01-debug/chainpulse-x402/main/public/icon.svg",
       "mimeType": "image/svg+xml",
       "sizes": ["any"]
     }
