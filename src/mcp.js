@@ -10,6 +10,13 @@ export const MCP_TOOLS = [
     name: "evm_gas_oracle",
     description:
       "FREE. Real-time multi-chain EVM gas oracle across Ethereum, Base, Arbitrum, Polygon, and Optimism with block numbers and transfer/swap fee estimates.",
+    annotations: {
+      title: "Multi-Chain EVM Gas Oracle",
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: true,
+    },
     inputSchema: {
       type: "object",
       properties: {},
@@ -20,6 +27,13 @@ export const MCP_TOOLS = [
     name: "decode_calldata",
     description:
       "FREE. Decode EVM transaction calldata (4-byte selector, signature, ABI words) and flag security risks such as unlimited ERC20 approvals, setApprovalForAll, proxy upgrades, or ownership transfers.",
+    annotations: {
+      title: "Decode EVM Calldata & Flag Risks",
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: false,
+    },
     inputSchema: {
       type: "object",
       properties: {
@@ -36,6 +50,13 @@ export const MCP_TOOLS = [
     name: "audit_evm_wallet",
     description:
       "PAID ($0.01 USDC on Base via x402). Multi-chain EVM wallet & account-type audit (Ethereum, Base, Arbitrum, Polygon, Optimism): native + USDC/USDT/WETH balances, nonces, EOA vs Smart Contract vs EIP-7702 delegation, and SHA-256 audit_receipt.",
+    annotations: {
+      title: "Audit Multi-Chain EVM Wallet",
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: true,
+    },
     inputSchema: {
       type: "object",
       properties: {
@@ -52,6 +73,13 @@ export const MCP_TOOLS = [
     name: "scan_evm_contract",
     description:
       "PAID ($0.02 USDC on Base via x402). Deep smart contract security & proxy inspection: bytecode size/hash, SELFDESTRUCT/DELEGATECALL/CREATE2 opcode scan, EIP-1967 proxy implementation/admin/beacon slots, ERC-20 metadata, Sourcify verification status, and SHA-256 audit_receipt.",
+    annotations: {
+      title: "Scan EVM Contract Security",
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: true,
+    },
     inputSchema: {
       type: "object",
       properties: {
