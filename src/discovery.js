@@ -40,6 +40,18 @@ export function buildX402Catalog(baseUrl) {
       },
       {
         method: "GET",
+        url: `${baseUrl}/api/base-fee-oracle`,
+        pricing: "$0.005 USDC (Base)",
+        accepts: [
+          buildPaymentRequirements({
+            amountAtomic: "5000",
+            resourceUrl: `${baseUrl}/api/base-fee-oracle`,
+            description: "Base L2 fee market: next-block base fee, p25/p50/p90 priority tips & L1 data fee ($0.005 USDC)",
+          }),
+        ],
+      },
+      {
+        method: "GET",
         url: `${baseUrl}/api/wallet-audit`,
         pricing: "$0.01 USDC (Base)",
         accepts: [
@@ -138,6 +150,25 @@ export function buildOpenApiSpec(baseUrl) {
           },
         },
       },
+      "/api/base-fee-oracle": {
+        get: {
+          tags: ["Paid x402 Intelligence"],
+          summary: "Base L2 fee market oracle ($0.005 USDC)",
+          description:
+            "Returns Base Mainnet next-block base fee, p25/p50/p90 priority fee percentiles, L1 data base fee, and estimated transfer/swap ETH totals.",
+          operationId: "getBaseFeeOracleGet",
+          responses: {
+            200: {
+              description: "Base L2 fee market telemetry",
+              content: { "application/json": { schema: { type: "object" } } },
+            },
+            402: {
+              description: "x402 Payment Required ($0.005 USDC on Base)",
+              content: { "application/json": { schema: { type: "object" } } },
+            },
+          },
+        },
+      },
       "/api/wallet-audit": {
         get: {
           tags: ["Paid x402 Intelligence"],
@@ -230,9 +261,11 @@ export function buildLlmsTxt(baseUrl) {
 
 ## Free Endpoints
 - GET ${baseUrl}/api/gas — Live 5-chain EVM gas oracle (Ethereum, Base, Arbitrum, Polygon, Optimism)
+- GET ${baseUrl}/api/sample/base-fee-oracle — Free sample Base L2 fee market oracle
 - GET ${baseUrl}/api/decode?data=0x... — Calldata 4-byte selector & security risk decoder
 
 ## Paid Endpoints (x402 Base Mainnet USDC, eip155:8453)
+- GET ${baseUrl}/api/base-fee-oracle — $0.005 USDC (5000 atomic). Base L2 next-block base fee, p25/p50/p90 priority tips, L1 data fee & SHA-256 receipt.
 - GET ${baseUrl}/api/wallet-audit?address=0x... — $0.01 USDC (10000 atomic). Balances, nonces, EOA/Contract/EIP-7702 status, SHA-256 receipt.
 - GET ${baseUrl}/api/contract-scan?address=0x...&chain=base — $0.02 USDC (20000 atomic). Bytecode opcode scan, EIP-1967 proxy slots, Sourcify status, SHA-256 receipt.
 `;

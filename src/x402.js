@@ -84,7 +84,7 @@ export function buildPaymentRequiredBody({
                   required: ["address"],
                 },
               },
-              required: ["method", "queryParams"],
+              required: bazaarMeta?.requireQueryParams === false ? ["method"] : ["method", "queryParams"],
             },
             output: {
               type: "object",

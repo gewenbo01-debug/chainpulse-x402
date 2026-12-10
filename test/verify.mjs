@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { createAppServer } from "../server.js";
-import { inspectBytecodeOpcodes, decodeCalldata } from "../src/intel.js";
+import { inspectBytecodeOpcodes, decodeCalldata, getBaseFeeOracle } from "../src/intel.js";
 
 async function runTests() {
   console.log("1) Unit test: PUSH-aware bytecode opcode scanner...");
@@ -45,12 +45,19 @@ async function runTests() {
     const html = await homeRes.text();
     assert.ok(html.includes("ChainPulse x402"));
 
-    // x402 catalog + openapi.json + llms.txt
+    // x402 catalog + mcp.json + openapi.json + llms.txt
     const catRes = await fetch(`${baseUrl}/.well-known/x402.json`);
     assert.equal(catRes.status, 200);
     const cat = await catRes.json();
     assert.equal(cat.x402Version, 2);
-    assert.equal(cat.resources.length, 4);
+    assert.equal(cat.resources.length, 5);
+
+    const mcpJsonRes = await fetch(`${baseUrl}/.well-known/mcp.json`);
+    assert.equal(mcpJsonRes.status, 200);
+    const robotsRes = await fetch(`${baseUrl}/robots.txt`);
+    assert.equal(robotsRes.status, 200);
+    const sitemapRes = await fetch(`${baseUrl}/sitemap.xml`);
+    assert.equal(sitemapRes.status, 200);
 
     const openApiRes = await fetch(`${baseUrl}/openapi.json`);
     assert.equal(openApiRes.status, 200);
@@ -71,6 +78,17 @@ async function runTests() {
     assert.equal(gas.chains.base.status, "ok");
     assert.ok(gas.audit_receipt.facts_hash.startsWith("sha256:"));
     console.log(`   -> Live Base block: #${gas.chains.base.blockNumber}, gas: ${gas.chains.base.gasPriceGwei} Gwei`);
+
+    // Live Base L2 fee market sample + paid 402 check
+    const baseSampleRes = await fetch(`${baseUrl}/api/sample/base-fee-oracle`);
+    assert.equal(baseSampleRes.status, 200);
+    const baseSample = await baseSampleRes.json();
+    assert.equal(baseSample.chainId, 8453);
+    assert.ok("p50" in baseSample.priorityFeePercentilesGwei);
+
+    const baseFee402 = await fetch(`${baseUrl}/api/base-fee-oracle`);
+    assert.equal(baseFee402.status, 402);
+    assert.ok(baseFee402.headers.get("payment-required"));
 
     // Bare paid endpoint probe (no query params, no payment) -> must return HTTP 402 with extensions.bazaar
     const bareUnpaidRes = await fetch(`${baseUrl}/api/wallet-audit`);
@@ -127,7 +145,7 @@ async function runTests() {
       body: JSON.stringify({ jsonrpc: "2.0", id: 2, method: "tools/list" }),
     });
     const listJson = await mcpList.json();
-    assert.equal(listJson.result.tools.length, 4);
+    assert.equal(listJson.result.tools.length, 5);
 
     const mcpDecode = await fetch(`${baseUrl}/mcp`, {
       method: "POST",

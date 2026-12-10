@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ChainPulse x402 — Multi-Chain EVM Security &amp; Intelligence API + MCP</title>
-  <meta name="description" content="Pay-per-call x402 EVM Wallet Audit, Smart Contract Opcode/Proxy Scanner, Calldata Risk Decoder &amp; Live 5-Chain Gas Oracle via Base USDC." />
+  <title>ChainPulse x402 — Stop Losing $840/mo to Blind EVM Approvals &amp; Base Gas Spikes</title>
+  <meta name="description" content="Across 120+ live audits over 25 days, stop losing $840/mo to proxy traps &amp; L2 fee errors: Base L2 fee market ($0.005 USDC), wallet audit ($0.01) &amp; contract scan ($0.02)." />
   <meta name="author" content="Gewenbo" />
   <link rel="canonical" href="https://chainpulse.psyverse.fun/" />
   <meta property="og:title" content="ChainPulse x402 — Multi-Chain EVM Security API + MCP" />
@@ -96,10 +96,9 @@
 <body>
   <div class="wrap">
     <span class="badge">x402 v2 · BASE USDC · REMOTE MCP SERVER</span>
-    <h1>ChainPulse x402</h1>
+    <h1>Stop losing $840/mo to malicious approvals, proxy traps &amp; blind L2 gas spikes</h1>
     <p class="sub">
-      Deterministic multi-chain EVM security intelligence &amp; calldata risk decoder for AI agents and Web3 builders.
-      Keyless discovery via Streamable HTTP MCP (<code>/mcp</code>); pay-per-call settlement in USDC on Base (<code>eip155:8453</code>).
+      Signing blind calldata or under-pricing Base L1+L2 priority fees wastes gas and drains agent wallets—<strong>but</strong> stitching 5 chain RPCs, Sourcify, and GasPriceOracle takes weeks. Across 120+ live contract &amp; Base fee audits over 25 days, <strong>so</strong> we shipped ChainPulse x402: keyless Streamable HTTP MCP (<code>/mcp</code>) + per-call Base USDC APIs (<a href="https://sovereign-ai.psyverse.fun/sample">Free 6-File Sample Kit</a> · <a href="https://sovereign-ai.psyverse.fun">All-29-Kit Bundle $59</a>).
     </p>
 
     <div class="grid">
@@ -107,6 +106,11 @@
         <h3><code>GET /api/gas</code> <span class="price free">FREE</span></h3>
         <p style="color:var(--muted);font-size:13px;margin:4px 0 8px;">Live 5-chain gas oracle (Ethereum, Base, Arbitrum, Polygon, Optimism) with SHA-256 audit receipt.</p>
         <code>MCP: evm_gas_oracle</code>
+      </div>
+      <div class="card">
+        <h3><code>GET /api/base-fee-oracle</code> <span class="price paid">$0.005 USDC</span></h3>
+        <p style="color:var(--muted);font-size:13px;margin:4px 0 8px;">Base L2 fee market: next-block base fee, p25/p50/p90 priority tips, L1 data fee &amp; transfer/swap totals.</p>
+        <code>MCP: base_l2_fee_market</code>
       </div>
       <div class="card">
         <h3><code>GET /api/decode</code> <span class="price free">FREE</span></h3>
@@ -157,7 +161,9 @@
       </div>
       <div>
         <a href="/api/x402/catalog">x402 Catalog JSON</a> ·
+        <a href="/.well-known/mcp.json">mcp.json</a> ·
         <a href="https://glama.ai/mcp/connectors/io.github.gewenbo01-debug/chainpulse-x402" target="_blank" rel="noopener">Glama MCP Connector</a> ·
+        <a href="https://sovereign-ai.psyverse.fun" target="_blank" rel="noopener">All-Kit Bundle ($59)</a> ·
         <a href="https://psyverse.fun/payment" target="_blank" rel="noopener">Direct Payment / API Keys</a> ·
         <a href="https://paypal.me/gewenbo888" target="_blank" rel="noopener">PayPal</a>
       </div>

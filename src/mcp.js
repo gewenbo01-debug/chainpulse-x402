@@ -2,7 +2,7 @@
  * Streamable HTTP MCP Server (JSON-RPC 2.0) exposing free discovery + x402 paid intelligence tools.
  */
 
-import { auditWallet, decodeCalldata, getGasOracle, scanContract } from "./intel.js";
+import { auditWallet, decodeCalldata, getBaseFeeOracle, getGasOracle, scanContract } from "./intel.js";
 import { buildPaymentRequiredBody, extractPaymentHeader, verifyAndSettleX402 } from "./x402.js";
 
 export const MCP_TOOLS = [
@@ -97,6 +97,23 @@ export const MCP_TOOLS = [
       additionalProperties: false,
     },
   },
+  {
+    name: "base_l2_fee_market",
+    description:
+      "PAID ($0.005 USDC on Base via x402). Live Base Mainnet L2 fee market: next-block base fee, p25/p50/p90 priority tips, L1 data base fee, and estimated transfer/swap total ETH.",
+    annotations: {
+      title: "Base L2 Fee Market Oracle",
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: true,
+    },
+    inputSchema: {
+      type: "object",
+      properties: {},
+      additionalProperties: false,
+    },
+  },
 ];
 
 function okJsonRpc(id, result) {
@@ -174,7 +191,14 @@ export async function handleMcpRequest({ body, headers, baseUrl }) {
                 description: "Deep EVM smart contract & proxy security scan ($0.02 USDC)",
                 run: () => scanContract(args.address, args.chain || "base"),
               }
-            : null;
+            : toolName === "base_l2_fee_market"
+              ? {
+                  amountAtomic: "5000",
+                  resourceUrl: `${baseUrl}/api/base-fee-oracle`,
+                  description: "Base L2 fee market: next-block base fee, p25/p50/p90 tips & L1 data fee ($0.005 USDC)",
+                  run: () => getBaseFeeOracle(),
+                }
+              : null;
 
       if (!paidSpec) {
         return errJsonRpc(id, -32601, `Unknown tool: ${toolName}`);

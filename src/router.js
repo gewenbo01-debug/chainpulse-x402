@@ -4,7 +4,7 @@
 
 import { ENS_NAME, PAY_TO_ADDRESS } from "./chains.js";
 import { buildLlmsTxt, buildOpenApiSpec, buildX402Catalog } from "./discovery.js";
-import { auditWallet, decodeCalldata, getGasOracle, scanContract } from "./intel.js";
+import { auditWallet, decodeCalldata, getBaseFeeOracle, getGasOracle, scanContract } from "./intel.js";
 import { MCP_TOOLS, handleMcpRequest } from "./mcp.js";
 import {
   buildPaymentRequiredBody,
@@ -134,15 +134,68 @@ export async function routeRequest(req, res) {
       return sendJson(res, 200, buildOpenApiSpec(baseUrl));
     }
 
+    if (path === "/.well-known/mcp.json") {
+      return sendJson(res, 200, {
+        $schema: "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+        name: "io.github.gewenbo01-debug/chainpulse-x402",
+        title: "ChainPulse x402",
+        version: "1.0.0",
+        description: "Multi-chain EVM wallet audit, smart contract scanner, Base L2 fee market & calldata decoder.",
+        url: baseUrl,
+        remotes: [{ type: "streamable-http", url: `${baseUrl}/mcp` }],
+      });
+    }
+
+    if (path === "/robots.txt") {
+      res.writeHead(200, corsHeaders({ "Content-Type": "text/plain; charset=utf-8" }));
+      res.end(`User-agent: *\nAllow: /\nSitemap: ${baseUrl}/sitemap.xml\n`);
+      return;
+    }
+
+    if (path === "/sitemap.xml") {
+      res.writeHead(200, corsHeaders({ "Content-Type": "application/xml; charset=utf-8" }));
+      res.end(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url><loc>${baseUrl}/</loc></url>\n</urlset>\n`);
+      return;
+    }
+
     if (path === "/llms.txt") {
       res.writeHead(200, corsHeaders({ "Content-Type": "text/plain; charset=utf-8" }));
       res.end(buildLlmsTxt(baseUrl));
       return;
     }
 
-    if (path === "/api/gas" && req.method === "GET") {
+    if (path === "/api/gas" && (req.method === "GET" || req.method === "HEAD")) {
       const data = await getGasOracle();
       return sendJson(res, 200, data);
+    }
+
+    if (path === "/api/sample/base-fee-oracle" && (req.method === "GET" || req.method === "HEAD")) {
+      const data = await getBaseFeeOracle();
+      return sendJson(res, 200, data);
+    }
+
+    if (path === "/api/base-fee-oracle") {
+      return await handlePaidEndpoint({
+        req,
+        res,
+        baseUrl,
+        amountAtomic: "5000",
+        description: "Base L2 fee market: next-block base fee, p25/p50/p90 priority tips & L1 data fee ($0.005 USDC)",
+        bazaarMeta: {
+          requireQueryParams: false,
+          queryParams: {},
+          querySchema: { type: "object", properties: {} },
+          outputExample: {
+            chain: "base",
+            chainId: 8453,
+            nextBlockBaseFeeGwei: 0.004,
+            priorityFeePercentilesGwei: { p25: 0.0001, p50: 0.001, p90: 0.01 },
+            l1BaseFeeGwei: 1.5,
+            audit_receipt: { facts_hash: "sha256:..." },
+          },
+        },
+        runner: () => getBaseFeeOracle(),
+      });
     }
 
     if (path === "/api/decode") {

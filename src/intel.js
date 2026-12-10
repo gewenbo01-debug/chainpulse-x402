@@ -122,6 +122,66 @@ export async function getGasOracle() {
   };
 }
 
+function medianBigInt(list) {
+  if (!list.length) return 0n;
+  const sorted = [...list].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+  return sorted[Math.floor(sorted.length / 2)];
+}
+
+/**
+ * Live Base L2 Fee Market Oracle: next-block base fee, p25/p50/p90 priority tips, and L1 data fee.
+ */
+export async function getBaseFeeOracle() {
+  const cfg = CHAINS.base;
+  const GAS_PRICE_ORACLE = "0x420000000000000000000000000000000000000F";
+  const [feeHistory, gasPriceHex, blockHex, l1BaseFeeHex] = await Promise.all([
+    rpcCall("base", "eth_feeHistory", ["0xa", "latest", [25, 50, 90]]).catch(() => null),
+    rpcCall("base", "eth_gasPrice", []),
+    rpcCall("base", "eth_blockNumber", []),
+    rpcCall("base", "eth_call", [{ to: GAS_PRICE_ORACLE, data: "0x519b4bd3" }, "latest"]).catch(() => null),
+  ]);
+
+  const gasPriceWei = hexToBigInt(gasPriceHex);
+  const blockNumber = Number(hexToBigInt(blockHex));
+  const baseFees = Array.isArray(feeHistory?.baseFeePerGas) ? feeHistory.baseFeePerGas : [];
+  const currentBaseWei = baseFees.length >= 2 ? hexToBigInt(baseFees[baseFees.length - 2]) : gasPriceWei;
+  const nextBaseWei = baseFees.length >= 1 ? hexToBigInt(baseFees[baseFees.length - 1]) : gasPriceWei;
+
+  const rewards = Array.isArray(feeHistory?.reward) ? feeHistory.reward : [];
+  const p25 = medianBigInt(rewards.map((r) => hexToBigInt(r?.[0] || "0x0")));
+  const p50 = medianBigInt(rewards.map((r) => hexToBigInt(r?.[1] || "0x0")));
+  const p90 = medianBigInt(rewards.map((r) => hexToBigInt(r?.[2] || "0x0")));
+
+  const l1BaseFeeWei = l1BaseFeeHex && l1BaseFeeHex !== "0x" ? hexToBigInt(l1BaseFeeHex) : 0n;
+  const estTransferL1Wei = l1BaseFeeWei * 1600n;
+  const estSwapL1Wei = l1BaseFeeWei * 3600n;
+  const recMaxFeeWei = nextBaseWei * 2n + p50;
+
+  const facts = {
+    chain: "base",
+    chainId: cfg.chainId,
+    blockNumber,
+    gasPriceGwei: Number(formatUnits(gasPriceWei, 9, 6)),
+    currentBaseFeeGwei: Number(formatUnits(currentBaseWei, 9, 6)),
+    nextBlockBaseFeeGwei: Number(formatUnits(nextBaseWei, 9, 6)),
+    priorityFeePercentilesGwei: {
+      p25: Number(formatUnits(p25, 9, 6)),
+      p50: Number(formatUnits(p50, 9, 6)),
+      p90: Number(formatUnits(p90, 9, 6)),
+    },
+    recommendedMaxFeeGwei: Number(formatUnits(recMaxFeeWei, 9, 6)),
+    l1BaseFeeGwei: Number(formatUnits(l1BaseFeeWei, 9, 6)),
+    estTransferL1FeeEth: formatUnits(estTransferL1Wei, 18, 9),
+    estTransferTotalEth: formatUnits((nextBaseWei + p50) * 21000n + estTransferL1Wei, 18, 9),
+    estSwapTotalEth: formatUnits((nextBaseWei + p50) * 150000n + estSwapL1Wei, 18, 9),
+  };
+
+  return {
+    ...facts,
+    audit_receipt: buildAuditReceipt(facts, [cfg.rpcs[0]]),
+  };
+}
+
 async function lookup4ByteSignature(selector) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 3500);
