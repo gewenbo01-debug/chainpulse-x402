@@ -1,10 +1,10 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.gewenbo01-debug/chainpulse-x402",
-  "title": "ChainPulse x402 — Multi-Chain EVM Security, Calldata & Gas Intel",
-  "description": "Keyless EVM wallet audit, contract proxy scan, calldata risk decoder & 5-chain gas oracle via x402.",
-  "version": "1.0.0",
-  "websiteUrl": "https://chainpulse-x402.vercel.app",
+  "title": "ChainPulse x402 — Base L2 Fee Market, EVM Security & Gas Intel",
+  "description": "Keyless EVM wallet audit, contract proxy scan, calldata risk decoder & Base L2 fee oracle via x402.",
+  "version": "1.0.1",
+  "websiteUrl": "https://chainpulse.psyverse.fun",
   "repository": {
     "url": "https://github.com/gewenbo01-debug/chainpulse-x402",
     "source": "github"
@@ -19,7 +19,7 @@
   "remotes": [
     {
       "type": "streamable-http",
-      "url": "https://chainpulse-x402.vercel.app/mcp"
+      "url": "https://chainpulse.psyverse.fun/mcp"
     }
   ]
 }
