@@ -1,6 +1,6 @@
 {
   "name": "chainpulse-x402",
-  "version": "1.0.0",
+  "version": "1.0.2",
   "description": "Multi-chain EVM wallet, contract & calldata security intelligence API + Remote MCP Server monetized via x402 Base USDC",
   "type": "module",
   "private": true,

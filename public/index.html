@@ -113,6 +113,11 @@
         <code>MCP: base_l2_fee_market</code>
       </div>
       <div class="card">
+        <h3><code>GET /api/usdc-receipt</code> <span class="price paid">$0.005 USDC</span></h3>
+        <p style="color:var(--muted);font-size:13px;margin:4px 0 8px;">5-chain USDC/USDT receipt verifier: ERC-20 Transfer logs, confirmations, min_usdc &amp; SHA-256 settlement proof.</p>
+        <code>MCP: verify_usdc_receipt</code>
+      </div>
+      <div class="card">
         <h3><code>GET /api/decode</code> <span class="price free">FREE</span></h3>
         <p style="color:var(--muted);font-size:13px;margin:4px 0 8px;">4-byte selector + ABI word decoder with critical approval, permit, and upgrade risk flags.</p>
         <code>MCP: decode_calldata</code>
@@ -145,6 +150,14 @@
         <button onclick="runDecode()">Decode &amp; Audit Risk</button>
       </div>
       <pre id="decodeOut">Click "Decode &amp; Audit Risk" to inspect an ERC-20 MAX_UINT256 approval or paste any 0x calldata.</pre>
+    </div>
+
+    <div class="panel">
+      <div class="row" style="justify-content:space-between;">
+        <strong style="font-size:16px;">Live Base USDC Settlement Receipt Proof (Free Sample)</strong>
+        <button class="secondary" onclick="loadSampleReceipt()">Verify Live Base USDC Tx</button>
+      </div>
+      <pre id="receiptOut">Click "Verify Live Base USDC Tx" to inspect a real Base Mainnet USDC Transfer receipt &amp; SHA-256 evidence bundle.</pre>
     </div>
 
     <div class="panel">
@@ -211,6 +224,18 @@
       out.textContent = "Decoding...";
       try {
         const res = await fetch(`/api/decode?data=${encodeURIComponent(data)}`);
+        const json = await res.json();
+        out.textContent = JSON.stringify(json, null, 2);
+      } catch (e) {
+        out.textContent = "Error: " + e.message;
+      }
+    }
+
+    async function loadSampleReceipt() {
+      const out = document.getElementById("receiptOut");
+      out.textContent = "Verifying live Base Mainnet USDC receipt...";
+      try {
+        const res = await fetch("/api/sample/usdc-receipt");
         const json = await res.json();
         out.textContent = JSON.stringify(json, null, 2);
       } catch (e) {

@@ -3,6 +3,7 @@
  */
 
 import { auditWallet, decodeCalldata, getBaseFeeOracle, getGasOracle, scanContract } from "./intel.js";
+import { verifyUsdcReceipt } from "./receipt.js";
 import { buildPaymentRequiredBody, extractPaymentHeader, verifyAndSettleX402 } from "./x402.js";
 
 export const MCP_TOOLS = [
@@ -114,6 +115,56 @@ export const MCP_TOOLS = [
       additionalProperties: false,
     },
   },
+  {
+    name: "verify_usdc_receipt",
+    description:
+      "PAID ($0.005 USDC on Base via x402). Verify an on-chain USDC/USDT transfer receipt across Base, Ethereum, Arbitrum, Polygon, or Optimism: checks tx success, ERC-20 Transfer logs, expected recipient/sender, min_usdc amount, block confirmations, and SHA-256 audit_receipt.",
+    annotations: {
+      title: "Verify USDC/USDT Transfer Receipt",
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: true,
+    },
+    inputSchema: {
+      type: "object",
+      properties: {
+        tx: {
+          type: "string",
+          description: "0x-prefixed 64-hex EVM transaction hash",
+        },
+        chain: {
+          type: "string",
+          enum: ["base", "ethereum", "arbitrum", "polygon", "optimism"],
+          default: "base",
+        },
+        token: {
+          type: "string",
+          enum: ["USDC", "USDT"],
+          default: "USDC",
+        },
+        to: {
+          type: "string",
+          description: "Optional expected recipient 0x address",
+        },
+        from: {
+          type: "string",
+          description: "Optional expected sender 0x address",
+        },
+        min_usdc: {
+          type: "string",
+          description: "Optional minimum decimal token amount (e.g. '0.01')",
+        },
+        min_confirmations: {
+          type: "integer",
+          minimum: 0,
+          default: 1,
+        },
+      },
+      required: ["tx"],
+      additionalProperties: false,
+    },
+  },
 ];
 
 function okJsonRpc(id, result) {
@@ -142,7 +193,7 @@ export async function handleMcpRequest({ body, headers, baseUrl }) {
     return okJsonRpc(id, {
       protocolVersion: "2024-11-05",
       capabilities: { tools: { listChanged: false } },
-      serverInfo: { name: "chainpulse-x402", version: "1.0.0" },
+      serverInfo: { name: "chainpulse-x402", version: "1.0.2" },
     });
   }
 
@@ -198,7 +249,14 @@ export async function handleMcpRequest({ body, headers, baseUrl }) {
                   description: "Base L2 fee market: next-block base fee, p25/p50/p90 tips & L1 data fee ($0.005 USDC)",
                   run: () => getBaseFeeOracle(),
                 }
-              : null;
+              : toolName === "verify_usdc_receipt"
+                ? {
+                    amountAtomic: "5000",
+                    resourceUrl: `${baseUrl}/api/usdc-receipt`,
+                    description: "Base & multi-chain USDC/USDT transfer receipt verifier & settlement proof ($0.005 USDC)",
+                    run: () => verifyUsdcReceipt(args),
+                  }
+                : null;
 
       if (!paidSpec) {
         return errJsonRpc(id, -32601, `Unknown tool: ${toolName}`);

@@ -52,6 +52,18 @@ export function buildX402Catalog(baseUrl) {
       },
       {
         method: "GET",
+        url: `${baseUrl}/api/usdc-receipt`,
+        pricing: "$0.005 USDC (Base)",
+        accepts: [
+          buildPaymentRequirements({
+            amountAtomic: "5000",
+            resourceUrl: `${baseUrl}/api/usdc-receipt`,
+            description: "Base & multi-chain USDC/USDT transfer receipt verifier & settlement proof ($0.005 USDC)",
+          }),
+        ],
+      },
+      {
+        method: "GET",
         url: `${baseUrl}/api/wallet-audit`,
         pricing: "$0.01 USDC (Base)",
         accepts: [
@@ -83,9 +95,9 @@ export function buildOpenApiSpec(baseUrl) {
     openapi: "3.1.0",
     info: {
       title: "ChainPulse x402 API",
-      version: "1.0.0",
+      version: "1.0.2",
       description:
-        "Multi-chain EVM security & intelligence API + Streamable HTTP MCP server. Free gas oracle and calldata risk decoder; pay-per-call wallet audits ($0.01 USDC) and deep smart contract/proxy security scans ($0.02 USDC) via Base USDC x402.",
+        "Multi-chain EVM security & intelligence API + Streamable HTTP MCP server. Free gas oracle and calldata risk decoder; pay-per-call Base L2 fee market ($0.005 USDC), USDC/USDT receipt verifier ($0.005 USDC), wallet audits ($0.01 USDC) and deep smart contract/proxy security scans ($0.02 USDC) via Base USDC x402.",
       contact: {
         name: "ChainPulse x402 (gewenbo.eth)",
         url: PAYMENT_PORTAL,
@@ -242,6 +254,86 @@ export function buildOpenApiSpec(baseUrl) {
           },
         },
       },
+      "/api/sample/usdc-receipt": {
+        get: {
+          tags: ["Free Intelligence"],
+          summary: "Free sample Base USDC transfer receipt proof",
+          description:
+            "Returns a live verified Base Mainnet USDC transfer receipt using on-chain RPC logs and SHA-256 audit_receipt.",
+          operationId: "getSampleUsdcReceipt",
+          responses: {
+            200: {
+              description: "Sample verified Base USDC transfer receipt",
+              content: { "application/json": { schema: { type: "object" } } },
+            },
+          },
+        },
+      },
+      "/api/usdc-receipt": {
+        get: {
+          tags: ["Paid x402 Intelligence"],
+          summary: "Base & multi-chain USDC/USDT transfer receipt verifier ($0.005 USDC)",
+          description:
+            "Verifies on-chain USDC/USDT ERC-20 Transfer logs, expected recipient/sender, minimum decimal amount, block confirmations, and emits a SHA-256 audit_receipt across Base, Ethereum, Arbitrum, Polygon, and Optimism.",
+          operationId: "verifyUsdcReceiptGet",
+          parameters: [
+            {
+              name: "tx",
+              in: "query",
+              required: true,
+              description: "0x-prefixed 64-hex EVM transaction hash",
+              schema: {
+                type: "string",
+                default: "0xc877da5dfa7e9bb94e685d535ca1f68627dc97e1f3b0de59b3367784f7fe896f",
+              },
+            },
+            {
+              name: "chain",
+              in: "query",
+              required: false,
+              schema: {
+                type: "string",
+                enum: ["base", "ethereum", "arbitrum", "polygon", "optimism"],
+                default: "base",
+              },
+            },
+            {
+              name: "token",
+              in: "query",
+              required: false,
+              schema: { type: "string", enum: ["USDC", "USDT"], default: "USDC" },
+            },
+            {
+              name: "to",
+              in: "query",
+              required: false,
+              schema: { type: "string", default: PAY_TO_ADDRESS },
+            },
+            {
+              name: "min_usdc",
+              in: "query",
+              required: false,
+              schema: { type: "string", default: "0.01" },
+            },
+            {
+              name: "min_confirmations",
+              in: "query",
+              required: false,
+              schema: { type: "integer", default: 1 },
+            },
+          ],
+          responses: {
+            200: {
+              description: "Cryptographic USDC/USDT transfer receipt proof",
+              content: { "application/json": { schema: { type: "object" } } },
+            },
+            402: {
+              description: "x402 Payment Required ($0.005 USDC on Base)",
+              content: { "application/json": { schema: { type: "object" } } },
+            },
+          },
+        },
+      },
     },
   };
 }
@@ -262,10 +354,12 @@ export function buildLlmsTxt(baseUrl) {
 ## Free Endpoints
 - GET ${baseUrl}/api/gas — Live 5-chain EVM gas oracle (Ethereum, Base, Arbitrum, Polygon, Optimism)
 - GET ${baseUrl}/api/sample/base-fee-oracle — Free sample Base L2 fee market oracle
+- GET ${baseUrl}/api/sample/usdc-receipt — Free sample Base USDC transfer receipt proof
 - GET ${baseUrl}/api/decode?data=0x... — Calldata 4-byte selector & security risk decoder
 
 ## Paid Endpoints (x402 Base Mainnet USDC, eip155:8453)
 - GET ${baseUrl}/api/base-fee-oracle — $0.005 USDC (5000 atomic). Base L2 next-block base fee, p25/p50/p90 priority tips, L1 data fee & SHA-256 receipt.
+- GET ${baseUrl}/api/usdc-receipt?tx=0x...&chain=base&to=0x...&min_usdc=0.01 — $0.005 USDC (5000 atomic). On-chain USDC/USDT Transfer log verifier, confirmations check & SHA-256 receipt.
 - GET ${baseUrl}/api/wallet-audit?address=0x... — $0.01 USDC (10000 atomic). Balances, nonces, EOA/Contract/EIP-7702 status, SHA-256 receipt.
 - GET ${baseUrl}/api/contract-scan?address=0x...&chain=base — $0.02 USDC (20000 atomic). Bytecode opcode scan, EIP-1967 proxy slots, Sourcify status, SHA-256 receipt.
 `;

@@ -20,6 +20,7 @@ export const CHAINS = {
     chainId: 1,
     name: "Ethereum",
     symbol: "ETH",
+    explorer: "https://etherscan.io",
     rpcs: [
       "https://ethereum-rpc.publicnode.com",
       "https://eth.llamarpc.com",
@@ -34,6 +35,7 @@ export const CHAINS = {
     chainId: 8453,
     name: "Base",
     symbol: "ETH",
+    explorer: "https://basescan.org",
     rpcs: [
       "https://mainnet.base.org",
       "https://base-rpc.publicnode.com",
@@ -47,6 +49,7 @@ export const CHAINS = {
     chainId: 42161,
     name: "Arbitrum",
     symbol: "ETH",
+    explorer: "https://arbiscan.io",
     rpcs: [
       "https://arb1.arbitrum.io/rpc",
       "https://arbitrum-one-rpc.publicnode.com",
@@ -61,6 +64,7 @@ export const CHAINS = {
     chainId: 137,
     name: "Polygon",
     symbol: "POL",
+    explorer: "https://polygonscan.com",
     rpcs: [
       "https://polygon-bor-rpc.publicnode.com",
       "https://polygon-rpc.com",
@@ -75,6 +79,7 @@ export const CHAINS = {
     chainId: 10,
     name: "Optimism",
     symbol: "ETH",
+    explorer: "https://optimistic.etherscan.io",
     rpcs: [
       "https://mainnet.optimism.io",
       "https://optimism-rpc.publicnode.com",

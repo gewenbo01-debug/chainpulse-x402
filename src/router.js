@@ -6,6 +6,7 @@ import { ENS_NAME, PAY_TO_ADDRESS } from "./chains.js";
 import { buildLlmsTxt, buildOpenApiSpec, buildX402Catalog } from "./discovery.js";
 import { auditWallet, decodeCalldata, getBaseFeeOracle, getGasOracle, scanContract } from "./intel.js";
 import { MCP_TOOLS, handleMcpRequest } from "./mcp.js";
+import { getSampleUsdcReceipt, SAMPLE_USDC_TX, validateReceiptQuery, verifyUsdcReceipt } from "./receipt.js";
 import {
   buildPaymentRequiredBody,
   encodeBase64Json,
@@ -114,7 +115,7 @@ export async function routeRequest(req, res) {
       return sendJson(res, 200, {
         status: "ok",
         service: "chainpulse-x402",
-        version: "1.0.0",
+        version: "1.0.2",
         payTo: PAY_TO_ADDRESS,
         ens: ENS_NAME,
         network: "eip155:8453",
@@ -139,8 +140,8 @@ export async function routeRequest(req, res) {
         $schema: "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
         name: "io.github.gewenbo01-debug/chainpulse-x402",
         title: "ChainPulse x402",
-        version: "1.0.0",
-        description: "Multi-chain EVM wallet audit, smart contract scanner, Base L2 fee market & calldata decoder.",
+        version: "1.0.2",
+        description: "Multi-chain EVM wallet audit, smart contract scanner, Base L2 fee market, USDC/USDT receipt verifier & calldata decoder.",
         url: baseUrl,
         remotes: [{ type: "streamable-http", url: `${baseUrl}/mcp` }],
       });
@@ -286,6 +287,84 @@ export async function routeRequest(req, res) {
         validateInput: () =>
           !address ? "Missing `address` parameter (0x-prefixed contract address)." : null,
         runner: () => scanContract(address, chain),
+      });
+    }
+
+    if (path === "/api/sample/usdc-receipt" && (req.method === "GET" || req.method === "HEAD")) {
+      const data = await getSampleUsdcReceipt();
+      return sendJson(res, 200, data);
+    }
+
+    if (path === "/api/usdc-receipt") {
+      let receiptParams = {
+        tx: parsedUrl.searchParams.get("tx") || "",
+        chain: parsedUrl.searchParams.get("chain") || "base",
+        token: parsedUrl.searchParams.get("token") || "USDC",
+        to: parsedUrl.searchParams.get("to") || "",
+        from: parsedUrl.searchParams.get("from") || "",
+        min_usdc: parsedUrl.searchParams.get("min_usdc") || parsedUrl.searchParams.get("min_amount") || "",
+        min_confirmations: parsedUrl.searchParams.get("min_confirmations") || "",
+      };
+      if (req.method === "POST") {
+        const body = await readJsonBody(req);
+        receiptParams = {
+          tx: receiptParams.tx || body.tx || "",
+          chain: body.chain || receiptParams.chain,
+          token: body.token || receiptParams.token,
+          to: receiptParams.to || body.to || "",
+          from: receiptParams.from || body.from || "",
+          min_usdc: receiptParams.min_usdc || body.min_usdc || body.minUsdc || body.min_amount || "",
+          min_confirmations:
+            receiptParams.min_confirmations || body.min_confirmations || body.minConfirmations || "",
+        };
+      }
+      return await handlePaidEndpoint({
+        req,
+        res,
+        baseUrl,
+        amountAtomic: "5000",
+        description: "Base & multi-chain USDC/USDT transfer receipt verifier & settlement proof ($0.005 USDC)",
+        bazaarMeta: {
+          queryParams: {
+            tx: SAMPLE_USDC_TX,
+            chain: "base",
+            token: "USDC",
+            to: PAY_TO_ADDRESS,
+            min_usdc: "0.01",
+            min_confirmations: "1",
+          },
+          querySchema: {
+            type: "object",
+            properties: {
+              tx: { type: "string", description: "0x-prefixed 64-hex EVM transaction hash" },
+              chain: {
+                type: "string",
+                enum: ["base", "ethereum", "arbitrum", "polygon", "optimism"],
+                default: "base",
+              },
+              token: {
+                type: "string",
+                enum: ["USDC", "USDT"],
+                default: "USDC",
+              },
+              to: { type: "string", description: "Optional expected recipient 0x address" },
+              from: { type: "string", description: "Optional expected sender 0x address" },
+              min_usdc: { type: "string", description: "Optional minimum decimal token amount" },
+              min_confirmations: { type: "string", description: "Minimum block confirmations (default 1)" },
+            },
+            required: ["tx"],
+          },
+          outputExample: {
+            verified: true,
+            chain: "base",
+            token: "USDC",
+            totalAmount: "0.01",
+            confirmations: 1200,
+            audit_receipt: { facts_hash: "sha256:..." },
+          },
+        },
+        validateInput: () => validateReceiptQuery(receiptParams),
+        runner: () => verifyUsdcReceipt(receiptParams),
       });
     }
 

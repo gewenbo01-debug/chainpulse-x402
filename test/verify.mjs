@@ -1,6 +1,13 @@
 import assert from "node:assert/strict";
 import { createAppServer } from "../server.js";
 import { inspectBytecodeOpcodes, decodeCalldata, getBaseFeeOracle } from "../src/intel.js";
+import {
+  ERC20_TRANSFER_TOPIC,
+  SAMPLE_USDC_TX,
+  extractErc20Transfers,
+  parseDecimalToAtomic,
+  validateReceiptQuery,
+} from "../src/receipt.js";
 
 async function runTests() {
   console.log("1) Unit test: PUSH-aware bytecode opcode scanner...");
@@ -26,6 +33,33 @@ async function runTests() {
   assert.equal(maxApprove.riskLevel, "HIGH");
   assert.ok(maxApprove.riskFlags.some((f) => f.includes("UNLIMITED_APPROVAL")));
 
+  console.log("2b) Unit test: USDC receipt parser & query validator...");
+  assert.equal(parseDecimalToAtomic("0.01", 6), 10000n);
+  assert.equal(parseDecimalToAtomic("12.345678", 6), 12345678n);
+  assert.throws(() => parseDecimalToAtomic("0.0000001", 6));
+  const mockTransfers = extractErc20Transfers(
+    [
+      {
+        address: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+        topics: [
+          ERC20_TRANSFER_TOPIC,
+          "0x0000000000000000000000001111111111111111111111111111111111111111",
+          "0x000000000000000000000000240c74a953fc04fe8cd713c68b53e94d9b449f8c",
+        ],
+        data: "0x0000000000000000000000000000000000000000000000000000000000002710",
+        logIndex: "0x1",
+      },
+    ],
+    "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+    6,
+    { to: "0x240C74A953Fc04Fe8cD713c68b53e94d9b449F8C" }
+  );
+  assert.equal(mockTransfers.length, 1);
+  assert.equal(mockTransfers[0].amount, "0.01");
+  assert.ok(validateReceiptQuery({ tx: "bad" }).includes("Invalid"));
+  assert.ok(validateReceiptQuery({ tx: SAMPLE_USDC_TX, chain: "base", token: "USDT" }).includes("not supported"));
+  assert.equal(validateReceiptQuery({ tx: SAMPLE_USDC_TX, chain: "base", token: "USDC", min_usdc: "0.01" }), null);
+
   console.log("3) Integration test: Boot local HTTP server...");
   const server = createAppServer();
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
@@ -50,7 +84,7 @@ async function runTests() {
     assert.equal(catRes.status, 200);
     const cat = await catRes.json();
     assert.equal(cat.x402Version, 2);
-    assert.equal(cat.resources.length, 5);
+    assert.equal(cat.resources.length, 6);
 
     const mcpJsonRes = await fetch(`${baseUrl}/.well-known/mcp.json`);
     assert.equal(mcpJsonRes.status, 200);
@@ -65,11 +99,13 @@ async function runTests() {
     assert.equal(openApi.openapi, "3.1.0");
     assert.ok(openApi.info.contact.email);
     assert.ok(openApi.paths["/api/wallet-audit"]);
+    assert.ok(openApi.paths["/api/usdc-receipt"]);
 
     const llmsRes = await fetch(`${baseUrl}/llms.txt`);
     assert.equal(llmsRes.status, 200);
     const llmsTxt = await llmsRes.text();
     assert.ok(llmsTxt.includes("/api/wallet-audit"));
+    assert.ok(llmsTxt.includes("/api/usdc-receipt"));
 
     // Live 5-chain gas oracle
     const gasRes = await fetch(`${baseUrl}/api/gas`);
@@ -89,6 +125,31 @@ async function runTests() {
     const baseFee402 = await fetch(`${baseUrl}/api/base-fee-oracle`);
     assert.equal(baseFee402.status, 402);
     assert.ok(baseFee402.headers.get("payment-required"));
+
+    // Live Base USDC transfer receipt sample + paid 402 check (GET & POST)
+    const sampleReceiptRes = await fetch(`${baseUrl}/api/sample/usdc-receipt`);
+    assert.equal(sampleReceiptRes.status, 200);
+    const sampleReceipt = await sampleReceiptRes.json();
+    assert.equal(sampleReceipt.verified, true);
+    assert.equal(sampleReceipt.chainId, 8453);
+    assert.equal(sampleReceipt.totalAmount, "0.01");
+    assert.ok(sampleReceipt.audit_receipt.facts_hash.startsWith("sha256:"));
+    console.log(`   -> Live Base USDC receipt verified: ${sampleReceipt.totalAmount} USDC (${sampleReceipt.confirmations} confs)`);
+
+    const usdcReceipt402 = await fetch(`${baseUrl}/api/usdc-receipt`);
+    assert.equal(usdcReceipt402.status, 402);
+    const usdcHeader = usdcReceipt402.headers.get("payment-required");
+    assert.ok(usdcHeader);
+    const decodedUsdc402 = JSON.parse(Buffer.from(usdcHeader, "base64").toString("utf8"));
+    assert.equal(decodedUsdc402.accepts[0].amount, "5000");
+    assert.equal(decodedUsdc402.extensions?.bazaar?.discoverable, true);
+
+    const usdcPost402 = await fetch(`${baseUrl}/api/usdc-receipt`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ tx: SAMPLE_USDC_TX, chain: "base" }),
+    });
+    assert.equal(usdcPost402.status, 402);
 
     // Bare paid endpoint probe (no query params, no payment) -> must return HTTP 402 with extensions.bazaar
     const bareUnpaidRes = await fetch(`${baseUrl}/api/wallet-audit`);
@@ -145,7 +206,7 @@ async function runTests() {
       body: JSON.stringify({ jsonrpc: "2.0", id: 2, method: "tools/list" }),
     });
     const listJson = await mcpList.json();
-    assert.equal(listJson.result.tools.length, 5);
+    assert.equal(listJson.result.tools.length, 6);
 
     const mcpDecode = await fetch(`${baseUrl}/mcp`, {
       method: "POST",
@@ -172,6 +233,18 @@ async function runTests() {
       }),
     });
     assert.equal(mcpPaid.status, 402);
+
+    const mcpReceiptPaid = await fetch(`${baseUrl}/mcp`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        id: 5,
+        method: "tools/call",
+        params: { name: "verify_usdc_receipt", arguments: { tx: SAMPLE_USDC_TX, chain: "base" } },
+      }),
+    });
+    assert.equal(mcpReceiptPaid.status, 402);
 
     console.log("ALL TESTS PASSED!");
   } finally {
