@@ -2,7 +2,7 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.gewenbo01-debug/chainpulse-x402",
   "title": "ChainPulse x402 — Base L2 Fee Market, EVM Security & Gas Intel",
-  "description": "Keyless EVM wallet audit, contract proxy scan, USDC/USDT receipt verifier, calldata decoder & Base L2 fee oracle via x402.",
+  "description": "EVM wallet audit, contract scan, USDC/USDT receipt verifier & Base L2 fee oracle via x402.",
   "version": "1.0.2",
   "websiteUrl": "https://chainpulse.psyverse.fun",
   "repository": {
