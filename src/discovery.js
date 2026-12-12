@@ -178,6 +178,15 @@ export function buildOpenApiSpec(baseUrl) {
             protocols: [{ x402: { network: "eip155:8453", asset: "USDC" } }],
             price: { mode: "fixed", amount: "0.005", currency: "USD" },
           },
+          parameters: [
+            {
+              name: "blocks",
+              in: "query",
+              required: false,
+              description: "Lookback block window for percentile estimation",
+              schema: { type: "integer", default: 20 },
+            },
+          ],
           responses: {
             200: {
               description: "Base L2 fee market telemetry",

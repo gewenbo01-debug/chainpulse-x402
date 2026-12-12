@@ -88,6 +88,11 @@ export function buildPaymentRequiredBody({
             },
             output: {
               type: "object",
+              properties: {
+                type: { type: "string", const: "json" },
+                example: { type: "object" },
+              },
+              required: ["type"],
             },
           },
         },
