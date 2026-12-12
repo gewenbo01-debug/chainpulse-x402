@@ -98,6 +98,8 @@ export function buildOpenApiSpec(baseUrl) {
       version: "1.0.2",
       description:
         "Multi-chain EVM security & intelligence API + Streamable HTTP MCP server. Free gas oracle and calldata risk decoder; pay-per-call Base L2 fee market ($0.005 USDC), USDC/USDT receipt verifier ($0.005 USDC), wallet audits ($0.01 USDC) and deep smart contract/proxy security scans ($0.02 USDC) via Base USDC x402.",
+      "x-guidance":
+        "Use FREE GET /api/gas, /api/decode, or /api/sample/usdc-receipt first. Use PAID GET /api/base-fee-oracle ($0.005), /api/usdc-receipt ($0.005), /api/wallet-audit ($0.01), or /api/contract-scan ($0.02) via Base USDC x402.",
       contact: {
         name: "ChainPulse x402 (gewenbo.eth)",
         url: PAYMENT_PORTAL,
@@ -111,6 +113,7 @@ export function buildOpenApiSpec(baseUrl) {
           tags: ["System"],
           summary: "Health check",
           operationId: "getHealth",
+          security: [],
           responses: {
             200: {
               description: "Service health status",
@@ -126,6 +129,7 @@ export function buildOpenApiSpec(baseUrl) {
           description:
             "Returns live block numbers, gas prices in Gwei, and estimated transfer/swap fees across Ethereum, Base, Arbitrum, Polygon, and Optimism.",
           operationId: "getGasOracle",
+          security: [],
           responses: {
             200: {
               description: "Gas oracle snapshot",
@@ -141,6 +145,7 @@ export function buildOpenApiSpec(baseUrl) {
           description:
             "Decodes 4-byte function selectors and ABI words, flagging unlimited approvals, setApprovalForAll, EIP-2612 permits, ownership transfers, and proxy upgrades.",
           operationId: "decodeCalldataGet",
+          security: [],
           parameters: [
             {
               name: "data",
@@ -169,6 +174,10 @@ export function buildOpenApiSpec(baseUrl) {
           description:
             "Returns Base Mainnet next-block base fee, p25/p50/p90 priority fee percentiles, L1 data base fee, and estimated transfer/swap ETH totals.",
           operationId: "getBaseFeeOracleGet",
+          "x-payment-info": {
+            protocols: [{ x402: { network: "eip155:8453", asset: "USDC" } }],
+            price: { mode: "fixed", amount: "0.005", currency: "USD" },
+          },
           responses: {
             200: {
               description: "Base L2 fee market telemetry",
@@ -188,6 +197,10 @@ export function buildOpenApiSpec(baseUrl) {
           description:
             "Audits an EVM address across Ethereum, Base, Arbitrum, Polygon, and Optimism: native/USDC/USDT/WETH balances, nonces, EOA vs Smart Contract vs EIP-7702 delegation detection, and SHA-256 audit_receipt.",
           operationId: "auditWalletGet",
+          "x-payment-info": {
+            protocols: [{ x402: { network: "eip155:8453", asset: "USDC" } }],
+            price: { mode: "fixed", amount: "0.01", currency: "USD" },
+          },
           parameters: [
             {
               name: "address",
@@ -219,6 +232,10 @@ export function buildOpenApiSpec(baseUrl) {
           description:
             "Inspects bytecode size/hash, PUSH-aware SELFDESTRUCT/DELEGATECALL/CREATE2 opcodes, EIP-1967 proxy slots, ERC-20 metadata, Sourcify verification status, and SHA-256 audit_receipt.",
           operationId: "scanContractGet",
+          "x-payment-info": {
+            protocols: [{ x402: { network: "eip155:8453", asset: "USDC" } }],
+            price: { mode: "fixed", amount: "0.02", currency: "USD" },
+          },
           parameters: [
             {
               name: "address",
@@ -261,6 +278,7 @@ export function buildOpenApiSpec(baseUrl) {
           description:
             "Returns a live verified Base Mainnet USDC transfer receipt using on-chain RPC logs and SHA-256 audit_receipt.",
           operationId: "getSampleUsdcReceipt",
+          security: [],
           responses: {
             200: {
               description: "Sample verified Base USDC transfer receipt",
@@ -276,6 +294,10 @@ export function buildOpenApiSpec(baseUrl) {
           description:
             "Verifies on-chain USDC/USDT ERC-20 Transfer logs, expected recipient/sender, minimum decimal amount, block confirmations, and emits a SHA-256 audit_receipt across Base, Ethereum, Arbitrum, Polygon, and Optimism.",
           operationId: "verifyUsdcReceiptGet",
+          "x-payment-info": {
+            protocols: [{ x402: { network: "eip155:8453", asset: "USDC" } }],
+            price: { mode: "fixed", amount: "0.005", currency: "USD" },
+          },
           parameters: [
             {
               name: "tx",
@@ -332,6 +354,14 @@ export function buildOpenApiSpec(baseUrl) {
               content: { "application/json": { schema: { type: "object" } } },
             },
           },
+        },
+      },
+      "/mcp": {
+        post: {
+          tags: ["MCP"],
+          summary: "Streamable HTTP MCP server",
+          security: [],
+          responses: { 200: { description: "JSON-RPC 2.0 MCP response" } },
         },
       },
     },
