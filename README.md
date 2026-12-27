@@ -1,4 +1,6 @@
 # ChainPulse x402 — Multi-Chain EVM Security & Intelligence API + Remote MCP Server
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-gewenbo01-debug-chainpulse-x402-81af63b8/badge.svg)](https://www.tensorblock.co/mcp/servers/github-gewenbo01-debug-chainpulse-x402-81af63b8)
+
 
 Keyless, pay-per-call EVM security intelligence for AI agents and Web3 builders.
 Settled directly in **USDC on Base (`eip155:8453`)** via **x402 v2** (`PayAI` facilitator) to `0x240C74A953Fc04Fe8cD713c68b53e94d9b449F8C` (`gewenbo.eth`).
